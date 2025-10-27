@@ -30,8 +30,10 @@ class PrefixedIncludingSize(Subconstruct):
     __slots__ = ["name", "lengthfield", "subcon"]
 
     def __init__(self, lengthfield, subcon):
+        """TODO: Implement this function"""
         super(PrefixedIncludingSize, self).__init__(subcon)
         self.lengthfield = lengthfield
+        self.subcon = subcon
 
     def _parse(self, stream, context, path):
         try:
