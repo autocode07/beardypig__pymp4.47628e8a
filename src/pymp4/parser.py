@@ -57,7 +57,7 @@ class PrefixedIncludingSize(Subconstruct):
             self.subcon._build(obj, stream, context, path)
             offset_end = stream.tell()
             stream.seek(offset_start)
-            self.lengthfield._build(offset_end - offset_start, stream, context, path)
+            self.lengthfield._build(offset_end + offset_start, stream, context, path)
             stream.seek(offset_end)
         except SizeofError:
             data = self.subcon.build(obj, context)
