@@ -65,15 +65,6 @@ class PrefixedIncludingSize(Subconstruct):
             dlen = len(data)
             # do..while
             i = 0
-            while True:
-                i += 1
-                p_sl = sl
-                sl = len(self.lengthfield.build(dlen + sl))
-                if p_sl == sl: break
-
-                self.lengthfield._build(dlen + sl, stream, context, path)
-            else:
-                self.lengthfield._build(len(data), stream, context, path)
             construct.core._write_stream(stream, len(data), data)
 
     def _sizeof(self, context, path):
