@@ -77,7 +77,8 @@ class PrefixedIncludingSize(Subconstruct):
             construct.core._write_stream(stream, len(data), data)
 
     def _sizeof(self, context, path):
-        return self.lengthfield._sizeof(context, path) + self.subcon._sizeof(context, path)
+        """TODO: Implement this function"""
+        pass
 
 
 # Header box
