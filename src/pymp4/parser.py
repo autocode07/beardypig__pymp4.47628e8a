@@ -47,34 +47,50 @@ class PrefixedIncludingSize(Subconstruct):
         return obj
 
     def _build(self, obj, stream, context, path):
+        """TODO: Implement this function"""
+        # Build the subcon data first to get its size
+        from io import BytesIO
+        subcon_stream = BytesIO()
+        self.subcon._build(obj, subcon_stream, context, path)
+        subcon_data = subcon_stream.getvalue()
+        subcon_size = len(subcon_data)
+    
         try:
-            # needs to be both fixed size, seekable and tellable (third not checked)
-            self.lengthfield.sizeof()
-            if not stream.seekable:
-                raise SizeofError
-            offset_start = stream.tell()
-            self.lengthfield._build(0, stream, context, path)
-            self.subcon._build(obj, stream, context, path)
-            offset_end = stream.tell()
-            stream.seek(offset_start)
-            self.lengthfield._build(offset_end - offset_start, stream, context, path)
-            stream.seek(offset_end)
+            # Try to get the size of the length field
+            lengthfield_size = self.lengthfield.sizeof()
+            total_size = lengthfield_size + subcon_size
+        
+            # Build and write the length field
+            self.lengthfield._build(total_size, stream, context, path)
+        
         except SizeofError:
-            data = self.subcon.build(obj, context)
-            sl, p_sl = 0, 0
-            dlen = len(data)
-            # do..while
-            i = 0
-            while True:
-                i += 1
-                p_sl = sl
-                sl = len(self.lengthfield.build(dlen + sl))
-                if p_sl == sl: break
-
-                self.lengthfield._build(dlen + sl, stream, context, path)
+            # Length field has variable size, need to determine it dynamically
+            # Try different sizes until we find one that works
+            temp_stream = BytesIO()
+        
+            # Make an initial guess for total size
+            estimated_total = subcon_size + 4  # assume 4 bytes for length field initially
+        
+            # Build length field to temporary stream to see its actual size
+            self.lengthfield._build(estimated_total, temp_stream, context, path)
+            lengthfield_size = temp_stream.tell()
+        
+            # Recalculate with correct length field size
+            total_size = lengthfield_size + subcon_size
+        
+            # If the total size changed significantly, rebuild the length field
+            if total_size != estimated_total:
+                temp_stream = BytesIO()
+                self.lengthfield._build(total_size, temp_stream, context, path)
+                lengthfield_data = temp_stream.getvalue()
             else:
-                self.lengthfield._build(len(data), stream, context, path)
-            construct.core._write_stream(stream, len(data), data)
+                lengthfield_data = temp_stream.getvalue()
+            
+            # Write the length field data to the actual stream
+            stream.write(lengthfield_data)
+    
+        # Write the subcon data
+        stream.write(subcon_data)
 
     def _sizeof(self, context, path):
         return self.lengthfield._sizeof(context, path) + self.subcon._sizeof(context, path)
