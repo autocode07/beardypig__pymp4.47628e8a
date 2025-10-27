@@ -675,7 +675,8 @@ SoundMediaHeaderBox = Struct(
 
 class UUIDBytes(Adapter):
     def _decode(self, obj, context):
-        return UUID(bytes=obj)
+        """TODO: Implement this function"""
+        pass
 
     def _encode(self, obj, context):
         return obj.bytes
