@@ -232,17 +232,37 @@ HDSFragmentRunBox = Struct(
 # Boxes contained by Media Box
 
 class ISO6392TLanguageCode(Adapter):
+
     def _decode(self, obj, context):
         """
         Get the python representation of the obj
         """
-        return b''.join(map(int2byte, [c + 0x60 for c in bytearray(obj)])).decode("utf8")
+        # obj is an array of 3 integers (5-bit each)
+        # Convert each integer back to a character by adding 0x60
+        chars = []
+        for val in obj:
+            if val == 0:
+                chars.append('\x00')
+            else:
+                chars.append(chr(val + 0x60))
+        return ''.join(chars).rstrip('\x00')
 
     def _encode(self, obj, context):
         """
         Get the bytes representation of the obj
         """
-        return [c - 0x60 for c in bytearray(obj.encode("utf8"))]
+        # obj is a 3-character string
+        # Convert each character to 5-bit integer by subtracting 0x60
+        result = []
+        # Ensure we have exactly 3 characters, pad with nulls if needed
+        padded_obj = (obj + '\x00\x00\x00')[:3]
+        
+        for char in padded_obj:
+            if char == '\x00':
+                result.append(0)
+            else:
+                result.append(ord(char) - 0x60)
+        return result
 
 
 MediaHeaderBox = Struct(
